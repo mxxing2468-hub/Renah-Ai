@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Vision Pro | Tarvin Kagiri</title>
+    <script src="https://cdn.jsdelivr.net/npm/ml5@0.12.2/dist/ml5.min.js"></script>
+    <style>
+        :root { --neon-green: #00ff88; --dark-bg: #121212; --glass: rgba(255, 255, 255, 0.05); }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: var(--dark-bg); color: white; margin: 0; 
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+        .app-container { flex: 1; width: 100%; max-width: 500px; padding: 20px; margin: auto; box-sizing: border-box; }
+        
+        /* Video Header */
+        .video-wrapper { 
+            position: relative; width: 100%; border-radius: 24px; 
+            overflow: hidden; border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+        video { width: 100%; display: block; }
+
+        /* HUD & Branding */
+        .hud {
+            background: var(--glass); backdrop-filter: blur(15px);
+            margin-top: -30px; position: relative; z-index: 10;
+            padding: 25px; border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.1); text-align: center;
+        }
+        #main-result { 
+            font-size: 1.6rem; font-weight: 900; color: var(--neon-green); 
+            text-transform: uppercase; margin: 10px 0; letter-spacing: 1px;
+        }
+        .scanner-line {
+            height: 2px; background: var(--neon-green); width: 100%;
+            position: absolute; top: 0; left: 0; animation: scan 3s infinite linear;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+        @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+
+        /* Footer Branding */
+        footer {
+            padding: 20px; font-size: 0.8rem; color: #666; text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .start-btn {
+            background: var(--neon-green); color: black; border: none;
+            padding: 15px 30px; border-radius: 12px; font-weight: bold;
+            margin-top: 20px; width: 100%; cursor: pointer;
+        }
+
+        #status-pill {
+            display: inline-block; padding: 4px 12px; border-radius: 20px;
+            background: rgba(0,255,136,0.1); color: var(--neon-green);
+            font-size: 0.6rem; font-weight: bold; margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="video-wrapper">
+            <div class="scanner-line"></div>
+            <video id="webcam" autoplay playsinline muted></video>
+        </div>
+
+        <div class="hud">
+            <div id="status-pill">AI ENGINE v1.0.4 - ONLINE</div>
+            <h1 id="main-result">INITIALIZING...</h1>
+            <p id="confidence" style="font-size: 0.7rem; color: #888;">0% ACCURACY</p>
+            <button class="start-btn" id="activate">ENABLE VOICE OUTPUT</button>
+        </div>
+    </div>
+
+    <footer>
+        Developed by <strong>Tarvin Kagiri</strong><br>
+        &copy; 2026 | Built with TensorFlow & ml5.js
+    </footer>
+
+    <script>
+        const video = document.getElementById('webcam');
+        const mainResult = document.getElementById('main-result');
+        const confText = document.getElementById('confidence');
+        const btn = document.getElementById('activate');
+        
+        let classifier;
+        let voiceEnabled = false;
+        let lastSpoken = "";
+
+        btn.onclick = () => {
+            voiceEnabled = true;
+            btn.innerText = "VOICE ACTIVE";
+            btn.style.background = "#333";
+            btn.style.color = "#888";
+            btn.disabled = true;
+        };
+
+        function speak(text) {
+            if (!voiceEnabled || text === lastSpoken) return;
+            const msg = new SpeechSynthesisUtterance("Object detected: " + text);
+            window.speechSynthesis.speak(msg);
+            lastSpoken = text;
+        }
+
+        async function init() {
+            classifier = await ml5.imageClassifier('MobileNet');
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "environment" }
+            });
+            video.srcObject = stream;
+            mainResult.innerText = "READY TO SCAN";
+            loop();
+        }
+
+        function loop() {
+            classifier.classify(video, (err, res) => {
+                if (!err && res.length > 0) {
+                    const name = res[0].label.split(',')[0];
+                    const prob = (res[0].confidence * 100).toFixed(0);
+                    mainResult.innerText = name;
+                    confText.innerText = prob + "% ACCURACY";
+                    if (prob > 75) speak(name);
+                }
+                loop();
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
